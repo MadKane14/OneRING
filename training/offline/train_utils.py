@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 from torchmetrics import Precision, Recall, F1Score
 
 from training.offline.dataset_mixtures import get_mixture_by_name
-from training.offline.ilearn_dataset import iLearnMultitaskDataset
+# from training.offline.ilearn_dataset import iLearnMultitaskDataset
 
 
 def process_batch_for_model(batch, preprocessor, input_sensors):
@@ -87,6 +87,8 @@ def calculate_metrics(outputs, batch, metric_fn):
 
 
 def get_dataloader(subset, args, rank, num_procs):
+    from training.offline.ilearn_dataset import iLearnMultitaskDataset
+
     dataset = iLearnMultitaskDataset(
         base_data_dir=args.data_dir,
         dataset_names=get_mixture_by_name(args.dataset_version),

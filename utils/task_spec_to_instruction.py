@@ -24,11 +24,16 @@ from utils.synsets.hypernyms import get_all_synsets_in_vida, generate_all_hypern
 
 PHYSICAL_ENTITY_SYNSET = wn.synset("physical_entity.n.01")
 
-SYNSET_TO_BEST_LEMMA = prior.load_dataset(
-    "objaverse-plus",
-    which_dataset="synset_to_best_lemma",
-    revision=OBJAVERSE_HOME_COMMIT_ID,
-)["train"].data
+try:
+    SYNSET_TO_BEST_LEMMA = prior.load_dataset(
+        "objaverse-plus",
+        which_dataset="synset_to_best_lemma",
+        revision=OBJAVERSE_HOME_COMMIT_ID,
+    )["train"].data
+except Exception as e:
+    print(f"WARNING: Could not load objaverse-plus synset map ({e})")
+    print("Falling back to WordNet-generated lemmas.")
+    SYNSET_TO_BEST_LEMMA = {}
 
 
 _CACHED_LEMMAS = None
@@ -132,10 +137,21 @@ def load_synset_lemmas():
     global _CACHED_LEMMAS
     if _CACHED_LEMMAS is None:
         all_hypernyms = set()
-        for syn in list(AI2THOR_OBJECT_TYPE_TO_WORDNET_SYNSET.values()) + get_all_synsets_in_vida():
-            all_hypernyms.update(
-                generate_all_hypernyms_with_exclusions(syn, excluded=set())
-            )  # includes self
+
+        # Always include AI2-THOR object synsets
+        all_hypernyms.update(AI2THOR_OBJECT_TYPE_TO_WORDNET_SYNSET.values())
+
+        # Try to include VIDA/Objaverse synsets, but do not fail if unavailable
+        try:
+            all_hypernyms.update(get_all_synsets_in_vida())
+        except Exception as e:
+            print(f"WARNING: Could not load VIDA/Objaverse synsets ({e})")
+            print("Falling back to AI2-THOR synsets only.")
+
+        all_hypernyms = set(
+            syn for syn in all_hypernyms
+            if syn is not None
+        )
 
         _CACHED_LEMMAS = {
             "simple": {
@@ -369,6 +385,6 @@ REGISTERED_INSTRUCTION_TYPES = dict(
 )
 
 
-_ = load_synset_lemmas()
+# _ = load_synset_lemmas()
 
 
